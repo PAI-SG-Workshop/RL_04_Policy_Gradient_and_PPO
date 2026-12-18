@@ -1,0 +1,4 @@
+name,seed,episodes,initial,final,solved,normalized,bc_normalized,verdict,basis,wall_sec
+A3C_CartPole,1,325,12.969,222.41,False,,,learns,gain +209.44,101.4
+A3C_MountainCar,1,368,-200.0,-200.0,False,,,needs tuning (2027),gain +0.00,142.1
+A3C_MountainCarContinuous,1,76,28.976,5.87,False,,,needs tuning (2027),gain -23.11,143.6

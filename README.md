@@ -13,7 +13,7 @@ Model information in this README is generated from the working-group model list 
 | F01 | REINFORCE | Policy Gradient → Monte-Carlo returns with a value baseline | [CartPole](CartPole/F01_REINFORCE.py)<br>[FrozenLake](FrozenLake/F01_REINFORCE.py)<br>[MountainCar](MountainCar/F01_REINFORCE.py)<br>[MountainCarContinuous](MountainCarContinuous/F01_REINFORCE.py) | Done | F-42, F(PG)-01 | V30 02_01 |
 | F02 | Actor-Critic | F01 → one-step TD advantage | [CartPole](CartPole/F02_Actor_Critic.py)<br>[FrozenLake](FrozenLake/F02_Actor_Critic.py)<br>[MountainCar](MountainCar/F02_Actor_Critic.py)<br>[MountainCarContinuous](MountainCarContinuous/F02_Actor_Critic.py) | Done | F-44, F(PG)-02 | V30 02_02 |
 | F03 | A2C | F02 → n-step advantage over rollouts | [CartPole](CartPole/F03_A2C.py)<br>[FrozenLake](FrozenLake/F03_A2C.py)<br>[MountainCar](MountainCar/F03_A2C.py)<br>[MountainCarContinuous](MountainCarContinuous/F03_A2C.py) | Done | F-43, F(Gym)-01, F(PG)-03 | V30 02_03 |
-| F04 | A3C | F03 → asynchronous workers | planned: MountainCar, MountainCarCont, CartPole | Planned | F-45 | V30 02_04 |
+| F04 | A3C | F03 → asynchronous workers | [CartPole](CartPole/F04_A3C.py)<br>[MountainCar](MountainCar/F04_A3C.py)<br>[MountainCarContinuous](MountainCarContinuous/F04_A3C.py) | Planned | F-45 | V30 02_04 |
 | F05 | GAE | F03 → generalized advantage estimation | [CartPole](CartPole/F05_GAE.py)<br>[FrozenLake](FrozenLake/F05_GAE.py)<br>[HalfCheetah](HalfCheetah/F05_GAE.py)<br>[InvertedPendulum](InvertedPendulum/F05_GAE.py)<br>[MountainCarContinuous](MountainCarContinuous/F05_GAE.py) | Done | F-46.1, F(PG)-04 | V30 02_06 |
 | F06 | TNPG | F05 → natural policy gradient | [CartPole](CartPole/F06_TNPG.py)<br>[FrozenLake](FrozenLake/F06_TNPG.py)<br>[HalfCheetah](HalfCheetah/F06_TNPG.py)<br>[InvertedPendulum](InvertedPendulum/F06_TNPG.py)<br>[MountainCarContinuous](MountainCarContinuous/F06_TNPG.py) | Done | F(PG)-05 | V30 02_05 |
 | F07 | TRPO | F06 → KL trust region + line search | [CartPole](CartPole/F07_TRPO.py)<br>[FrozenLake](FrozenLake/F07_TRPO.py)<br>[HalfCheetah](HalfCheetah/F07_TRPO.py)<br>[InvertedPendulum](InvertedPendulum/F07_TRPO.py)<br>[MountainCarContinuous](MountainCarContinuous/F07_TRPO.py) | Done | F-47, F(PG)-06 | V30 02_05 |
@@ -21,7 +21,7 @@ Model information in this README is generated from the working-group model list 
 | G01 | ICM-PPO | F08 → curiosity bonus from forward/inverse model error | [MountainCar](MountainCar/G01_ICM_PPO.py)<br>[MountainCarContinuous](MountainCarContinuous/G01_ICM_PPO.py) | Done | G-01 | V30 02_07 |
 | G02 | PPO-RND | F08 → random network distillation bonus | [MountainCar](MountainCar/G02_PPO_RND.py)<br>[MountainCarContinuous](MountainCarContinuous/G02_PPO_RND.py) | Done | G-02 | V30 02_07 |
 
-9 of 10 models have code.
+10 of 10 models have code.
 
 ## Results (report seeds 10-14)
 
@@ -66,6 +66,18 @@ Model information in this README is generated from the working-group model list 
 | TRPO_MountainCarContinuous | 5 | 3/5 | 146 | 56.405 | - |
 
 Source: results/summary.csv; curves: results/curves/
+
+## Learning check (1 seed, about 25% of the full budget)
+
+A quick check that each model learns at all; not a benchmark result. Full tuning (seeds 0-2) and report runs (seeds 10-14) are planned for 2027.
+
+| Run | Seed | First 10% mean | Final mean | Verdict | Basis |
+|---|---|---|---|---|---|
+| A3C_CartPole | 1 | 12.969 | 222.41 | learns | gain +209.44 |
+| A3C_MountainCar | 1 | -200.0 | -200.0 | needs tuning (2027) | gain +0.00 |
+| A3C_MountainCarContinuous | 1 | 28.976 | 5.87 | needs tuning (2027) | gain -23.11 |
+
+1 of 3 runs learn. Source: results/learning_check.csv
 
 ## How to run (Windows 10, Anaconda Prompt)
 
@@ -159,6 +171,23 @@ for episode = 1, M do
             Update the actor on − (1/L) Σ_t [A_t log π(a_t | s_t; θ) + β_H H_t];  clear the rollout   ◀
         s_t ← s_{t+1}
     end for
+end for
+```
+
+### F04 A3C
+
+Parent: F03 · Change: asynchronous workers
+
+```text
+Input  : global actor-critic π(a | s; θ), V(s; θ); K workers, each with its own environment and local copy θ'   ◀
+    (one process: the K actors are stepped in turn, each with its own environment and its own, possibly stale, copy of θ)
+Parameters : t_max steps per worker update, γ, entropy weight β, learning rate (shared RMSProp)
+for iteration = 1, … until the step budget is used do
+    for each worker k (asynchronously in the original; in turn here) do: θ' ← θ   ◀
+        Run π(·; θ') for up to t_max steps (or until the episode ends)
+        R ← 0 if terminated else V(s_last; θ');  for i = t − 1 … t_start: R ← r_i + γ R
+        Accumulate gradients on θ': ∇ log π(a_i | s_i) (R − V(s_i)) + β ∇H, and ∇ (R − V(s_i))²   ◀
+        Apply the worker's gradients to the global θ (θ' may be stale by now)   ◀
 end for
 ```
 
