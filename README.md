@@ -31,6 +31,9 @@ Model information in this README is generated from the working-group model list 
 | A2C_FrozenLake | 5 | 5/5 | 472 | 0.988 | - |
 | A2C_MountainCar | 5 | 0/5 | - | -200.000 | - |
 | A2C_MountainCarContinuous | 5 | 0/5 | - | -4.978 | - |
+| A3C_CartPole | 5 | 2/5 | 760 | 326.220 | - |
+| A3C_MountainCar | 5 | 0/5 | - | -200.000 | - |
+| A3C_MountainCarContinuous | 5 | 0/5 | - | -0.099 | - |
 | Actor_Critic_CartPole | 5 | 0/5 | - | 97.420 | - |
 | Actor_Critic_FrozenLake | 5 | 5/5 | 268 | 0.968 | - |
 | Actor_Critic_MountainCar | 5 | 0/5 | - | -200.000 | - |
